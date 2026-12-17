@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.server.resource.web.BearerTokenResolv
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 import jakarta.servlet.http.Cookie;
 
@@ -52,7 +53,15 @@ public class SecurityConfig {
             @Value("${app.jwt.cookie-access-name:access_token}") String accessCookieName) {
         DefaultBearerTokenResolver headerResolver = new DefaultBearerTokenResolver();
 
+        AntPathRequestMatcher authEndpoints = new AntPathRequestMatcher("/auth/**");
+
         return request -> {
+            // Login and refresh validate their own credentials. An expired access
+            // token must not prevent the controller from checking those credentials.
+            if (authEndpoints.matches(request)) {
+                return null;
+            }
+
             String headerToken = headerResolver.resolve(request);
             if (headerToken != null && !headerToken.isBlank()) {
                 return headerToken;

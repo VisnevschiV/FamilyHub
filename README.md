@@ -153,6 +153,10 @@ Representative routes below match the current controllers. Swagger contains the 
 
 Access tokens expire after **1 hour**, refresh tokens after **30 days**, and family join codes after **15 minutes** by default. For protected write requests, send the CSRF token as well as your authentication token.
 
+For browser session recovery, call `POST /auth/refresh` with `credentials: 'include'` when a protected request returns `401`, then retry that request once after refresh succeeds. The refresh cookie is HttpOnly, so JavaScript does not need to read it. Login and refresh both set new cookies; serialize refresh attempts to avoid racing token rotation. Public `/auth/**` endpoints ignore access tokens so an expired access cookie or bearer header cannot block recovery.
+
+Each login creates an independent refresh session, so the same account can stay signed in on multiple devices. Refresh rotates only that session's token, and a consumed token cannot be reused. Existing valid single-token sessions migrate automatically on their first refresh. The `refresh_session` SQL table is created by the current Hibernate `ddl-auto=update` configuration; deployments that manage schema separately must provision it before deploying this change. Cross-site frontend/API deployments also require suitable cookie settings (`SameSite=None; Secure`) and credentialed CORS; the default `SameSite=Lax` is intended for same-site requests.
+
 ## 🧪 Tests
 
 ```bash
