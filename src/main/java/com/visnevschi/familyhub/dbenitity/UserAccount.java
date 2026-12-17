@@ -28,7 +28,7 @@ public class UserAccount {
     @OneToOne(mappedBy = "userAccount", fetch = FetchType.LAZY)
     private Persona persona;
 
-    // Refresh token fields
+    // Legacy refresh token fields: migrated to RefreshSession on first refresh.
     @Column(name = "refresh_token")
     private String refreshToken;
 
